@@ -243,7 +243,6 @@ function Calculator() {
 
     let left : Expression = factor(tokens);
     let operator: Token | undefined = tokens[currentPos];
-    console.log("Term Operator:", operator);
     if(operator && (operator.kind === TokenKind.Add || operator.kind === TokenKind.Subtract)) {
       currentPos += 1; // Move past the operator
       let right: Expression = term(tokens);
@@ -267,7 +266,6 @@ function Calculator() {
 
     let left : Expression = primary(tokens);
     let operator: Token | undefined = tokens[currentPos];
-    console.log("Factor Operator:", operator);
     if(operator && (operator.kind === TokenKind.Multiply || operator.kind === TokenKind.Divide || operator.kind === TokenKind.Percent)) {
       currentPos += 1; // Move past the operator
       let right: Expression = factor(tokens);
@@ -333,7 +331,6 @@ function Calculator() {
             }
             return leftValue / rightValue;
           case TokenKind.Percent:
-            console.log(leftValue, rightValue);
             return leftValue * (rightValue / 100);
           default:
             setDisplay("Unknown operator");
