@@ -1,0 +1,89 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, sans-serif;
+}
+
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: #f3f4f6;
+}
+
+#calculator {
+    width: 340px;
+    padding: 20px;
+    border-radius: 20px;
+    background: #1f2937;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+}
+
+.display {
+    width: 100%;
+    height: 80px;
+    margin-bottom: 20px;
+    border: none;
+    border-radius: 12px;
+    background: #111827;
+    color: white;
+    font-size: 2.5rem;
+    text-align: right;
+    padding: 0 20px;
+    outline: none;
+}
+
+#calculator-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+button {
+    width: 64px;
+    height: 64px;
+    border: none;
+    border-radius: 12px;
+    background: #374151;
+    color: white;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: 0.15s;
+}
+
+button.span2 {
+    grid-column: span 2;
+    width: 100%;
+}
+
+button:hover {
+    background: #4b5563;
+}
+
+button:active {
+    transform: scale(0.96);
+}
+
+button:nth-child(4n) {
+    background: #f59e0b;
+}
+
+button:nth-child(4n):hover {
+    background: #fbbf24;
+}
+
+/* Equal button */
+button:last-child {
+    background: #10b981;
+}
+
+button:last-child:hover {
+    background: #34d399;
+}
+
+/* Make the zero button span two columns */
+button:nth-last-child(3) {
+    grid-column: span 2;
+}
