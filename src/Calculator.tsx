@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import lex from "./evaluation/lexer";
+import parse from "./evaluation/parser";
+import evaluate from "./evaluation/eval";
 
 type ButtonAction = {
   label: string;
@@ -7,44 +10,9 @@ type ButtonAction = {
   value: number | undefined;
 };
 
-enum TokenKind {
-  Number,
-  Add,
-  Subtract,
-  Multiply,
-  Divide,
-  Percent,
-}
-
-type Token = {
-  kind: TokenKind;
-  value: number | undefined;
-};
-
-enum ExpressionKind {
-  Primary,
-  Binary
-};
-
-type PrimaryExpression = {
-  kind: ExpressionKind.Primary;
-  value: number;
-};
-
-type BinaryExpression = {
-  kind: ExpressionKind.Binary;
-  left: Expression;
-  operator: TokenKind;
-  right: Expression;
-};
-
-type Expression = PrimaryExpression | BinaryExpression | undefined;
-
 function Calculator() {
   const [display, setDisplay] = useState("0");
   const [error, setError] = useState(false);
-  
-  let currentPos = 0;
 
   const buttons: ButtonAction[] = [
     { label: "C", span: 1, action: "clear", value: undefined },
@@ -184,173 +152,33 @@ function Calculator() {
     }
   }
 
-  function lex(input: string): Token[] {
-    let tokens: Token[] = [];
-    for (let i = 0; i < input.length; i++) {
-      const char = input[i];
-      switch (char) {
-        case "+":
-          tokens.push({ kind: TokenKind.Add, value: undefined });
-          break;
-        case "-":
-          tokens.push({ kind: TokenKind.Subtract, value: undefined });
-          break;
-        case "x":
-          tokens.push({ kind: TokenKind.Multiply, value: undefined });
-          break;
-        case "÷":
-          tokens.push({ kind: TokenKind.Divide, value: undefined });
-          break;
-        case "%":
-          tokens.push({ kind: TokenKind.Percent, value: undefined });
-          break;
-        default:
-          if (/[0-9]/.test(char)) {
-            let numStr = char;
-            while (i + 1 < input.length && /[0-9]/.test(input[i + 1])) {
-              numStr += input[i + 1];
-              i++;
-            }
-            if (i + 1 < input.length && input[i + 1] === ".") {
-              numStr += ".";
-              i++;
-
-              while (i + 1 < input.length && /[0-9]/.test(input[i + 1])) {
-                numStr += input[i + 1];
-                i++;
-              }
-            }
-            tokens.push({ kind: TokenKind.Number, value: parseFloat(numStr) });
-          } else {
-            if(char !== " " && char !== "\t" && char !== "\n") {
-              setDisplay("Invalid character");
-              setError(true);
-              return [];
-            }
-          }
-      }
-    }
-    return tokens;
-  }
-
-  function term(tokens: Token[]): Expression {
-    // Implementation for parsing a term
-    if (currentPos >= tokens.length) {
-      setDisplay("Unexpected end of input");
-      setError(true);
-      return undefined;
-    }
-
-    let left : Expression = factor(tokens);
-    let operator: Token | undefined = tokens[currentPos];
-    if(operator && (operator.kind === TokenKind.Add || operator.kind === TokenKind.Subtract)) {
-      currentPos += 1; // Move past the operator
-      let right: Expression = term(tokens);
-      return {
-        kind: ExpressionKind.Binary,
-        left: left,
-        operator: operator.kind,
-        right: right
-      };
-    }
-    return left;
-  }
-
-  function factor(tokens: Token[]): Expression {
-    // Implementation for parsing a factor
-    if (currentPos >= tokens.length) {
-      setDisplay("Unexpected end of input");
-      setError(true);
-      return undefined;
-    }
-
-    let left : Expression = primary(tokens);
-    let operator: Token | undefined = tokens[currentPos];
-    if(operator && (operator.kind === TokenKind.Multiply || operator.kind === TokenKind.Divide || operator.kind === TokenKind.Percent)) {
-      currentPos += 1; // Move past the operator
-      let right: Expression = factor(tokens);
-      return {
-        kind: ExpressionKind.Binary,
-        left: left,
-        operator: operator.kind,
-        right: right
-      };
-    }
-    return left;
-  }
-
-  function primary(tokens: Token[]): Expression {
-    if (currentPos >= tokens.length) {
-      setDisplay("Unexpected end of input");
-      setError(true);
-      return undefined;
-    }
-
-    const token = tokens[currentPos];
-    if (token.kind === TokenKind.Number) {
-      currentPos++;
-      return {
-        kind: ExpressionKind.Primary,
-        value: token.value!
-      };
-    }
-    setDisplay("Expected number");
-    setError(true);
-    return undefined;
-  }
-
-  function parse(tokens: Token[]) : Expression {
-    return term(tokens);
-  }
-
-  function evaluateExpression(expr: Expression): number {
-    if (!expr) {
-      setDisplay("Invalid expression");
-      setError(true);
-      return NaN;
-    }
-
-    switch (expr.kind) {
-      case ExpressionKind.Primary:
-        return expr.value;
-      case ExpressionKind.Binary:
-        const leftValue = evaluateExpression(expr.left);
-        const rightValue = evaluateExpression(expr.right);
-        switch (expr.operator) {
-          case TokenKind.Add:
-            return leftValue + rightValue;
-          case TokenKind.Subtract:
-            return leftValue - rightValue;
-          case TokenKind.Multiply:
-            return leftValue * rightValue;
-          case TokenKind.Divide:
-            if (rightValue === 0) {
-              setDisplay("Division by zero");
-              setError(true);
-              return NaN;
-            }
-            return leftValue / rightValue;
-          case TokenKind.Percent:
-            return leftValue * (rightValue / 100);
-          default:
-            setDisplay("Unknown operator");
-            setError(true);
-            return NaN;
-        }
-      default:
-        setDisplay("Unknown expression kind");
-        setError(true);
-        return NaN;
-    }
-  }
-
   function evaluateDisplay() {
-    currentPos = 0;
-    const result = evaluateExpression(parse(lex(display)));
-    if(error || isNaN(result)) {
+    // Tokenize the input string
+    const tokensOrError = lex(display);
+    if (tokensOrError instanceof Error) {
+      setDisplay(tokensOrError.message);
+      setError(true);
       return;
     }
-    setDisplay(result.toString().substring(0, 10)); // Limit display to 10 characters
+
+    // Parse the tokens into an expression
+    const expressionOrError = parse(tokensOrError);
+    if (expressionOrError instanceof Error) {
+      setDisplay(expressionOrError.message);
+      setError(true);
+      return;
+    }
+
+    // Evaluate the expression
+    const result = evaluate(expressionOrError);
+    if (result instanceof Error) {
+      setDisplay(result.message || "Invalid result");
+      setError(true);
+      return;
+    }
+
+    // Show the result on the display, limiting to 10 characters
+    setDisplay(result.toString().substring(0, 10));
   }
 
   return (
